@@ -1,13 +1,18 @@
-// Tabocalypse service worker.
-// Chrome cannot block a tab before it opens, so everything here reacts
-// right after chrome.tabs.onCreated fires.
+// Tabocalypse background script: a service worker in Chrome, an event page
+// in Firefox. The browser cannot block a tab before it opens, so everything
+// here reacts right after chrome.tabs.onCreated fires.
 
-const DEFAULTS = { limit: 10, strictness: 'low', excludePinned: true };
+// Firefox loads shared.js and sound.js from manifest background.scripts.
+if (typeof importScripts === 'function') importScripts('shared.js');
+
 const GRACE_MS = 30000;
 const PENDING_TIMEOUT_MS = 1500;
 const STRICT_FALLBACK_MS = 7000;
-const NEWTAB_URL = 'chrome://newtab/';
+const NEWTAB_URL = IS_FIREFOX ? 'about:newtab' : 'chrome://newtab/';
+// Firefox can refuse to navigate to about:newtab. about:home shows the same page.
+const NEWTAB_FALLBACK_URL = IS_FIREFOX ? 'about:home' : NEWTAB_URL;
 const EXT_ORIGIN = chrome.runtime.getURL('');
+const EXT_PROTOCOLS = ['chrome-extension:', 'moz-extension:'];
 
 // ---------- helpers ----------
 
@@ -30,24 +35,8 @@ function mutateSession(key, fallback, fn) {
   });
 }
 
-async function getSettings() {
-  const s = await chrome.storage.sync.get(DEFAULTS);
-  const limit = parseInt(s.limit, 10);
-  return {
-    limit: Number.isFinite(limit) && limit >= 1 ? limit : DEFAULTS.limit,
-    strictness: ['low', 'medium', 'strict'].includes(s.strictness) ? s.strictness : DEFAULTS.strictness,
-    excludePinned: s.excludePinned !== false,
-  };
-}
-
-// ignoreTabId: in onRemoved the closed tab can still show up in query().
-async function countTabs(excludePinned, ignoreTabId) {
-  const tabs = await chrome.tabs.query({});
-  return tabs.filter((t) => t.id !== ignoreTabId && !(excludePinned && t.pinned)).length;
-}
-
 function isRealUrl(url) {
-  return !!url && url !== 'about:blank' && !url.startsWith('chrome-extension://');
+  return !!url && url !== 'about:blank' && !EXT_PROTOCOLS.some((p) => url.startsWith(p));
 }
 
 // Never navigate to script or extension URLs taken from a query string.
@@ -55,7 +44,7 @@ function safeTarget(url) {
   if (!url) return NEWTAB_URL;
   try {
     const { protocol } = new URL(url);
-    if (['javascript:', 'data:', 'chrome-extension:'].includes(protocol)) return NEWTAB_URL;
+    if (['javascript:', 'data:', ...EXT_PROTOCOLS].includes(protocol)) return NEWTAB_URL;
     return url;
   } catch {
     return NEWTAB_URL;
@@ -144,6 +133,8 @@ async function ensureOffscreen() {
 
 async function beep() {
   try {
+    // Firefox has no offscreen API, but its background page can play audio.
+    if (!chrome.offscreen) return angryBeep();
     await ensureOffscreen();
     await chrome.runtime.sendMessage({ target: 'offscreen', type: 'beep' });
   } catch (e) {
@@ -182,7 +173,14 @@ async function allowAndOpen(tabId, url) {
   await mutateSession('allowed', [], (a) => {
     if (!a.includes(tabId)) a.push(tabId);
   });
-  await chrome.tabs.update(tabId, { url: safeTarget(url) }).catch(() => {});
+  const target = safeTarget(url);
+  try {
+    await chrome.tabs.update(tabId, { url: target });
+  } catch {
+    if (target !== NEWTAB_FALLBACK_URL) {
+      await chrome.tabs.update(tabId, { url: NEWTAB_FALLBACK_URL }).catch(() => {});
+    }
+  }
   // The user chose to go over the limit. Let it through, but still shout.
   const s = await getSettings();
   const count = await countTabs(s.excludePinned);

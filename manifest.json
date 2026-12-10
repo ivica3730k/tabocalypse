@@ -5,7 +5,17 @@
   "description": "Shouts at you when you open too many tabs. The Tabocalypse is upon you.",
   "permissions": ["tabs", "storage", "offscreen", "notifications"],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": ["shared.js", "sound.js", "background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tabocalypse@ivica3730k.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
   },
   "action": {
     "default_title": "Tabocalypse",

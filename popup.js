@@ -1,4 +1,3 @@
-const DEFAULTS = { limit: 10, strictness: 'low', excludePinned: true };
 const HINTS = {
   low: 'The tab stays open. You get a beep and a notification.',
   medium: 'New tabs land on a confirmation page first.',
@@ -18,8 +17,7 @@ const els = {
 let settings = { ...DEFAULTS };
 
 async function renderCount() {
-  const tabs = await chrome.tabs.query({});
-  const n = tabs.filter((t) => !(settings.excludePinned && t.pinned)).length;
+  const n = await countTabs(settings.excludePinned);
   const over = n > settings.limit;
   els.count.textContent = `${n} / ${settings.limit}`;
   els.count.classList.toggle('over', over);
@@ -47,8 +45,7 @@ async function save(patch) {
 }
 
 els.limit.addEventListener('change', () => {
-  const n = parseInt(els.limit.value, 10);
-  const limit = Number.isFinite(n) ? Math.min(999, Math.max(1, n)) : DEFAULTS.limit;
+  const { limit } = normalizeSettings({ ...settings, limit: els.limit.value });
   els.limit.value = limit;
   save({ limit });
 });
@@ -62,7 +59,7 @@ chrome.tabs.onUpdated.addListener((_id, info) => {
 });
 
 (async () => {
-  settings = await chrome.storage.sync.get(DEFAULTS);
+  settings = await getSettings();
   renderForm();
   renderCount();
 })();
