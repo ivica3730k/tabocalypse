@@ -2,6 +2,15 @@
 
 Tabocalypse is a browser extension for Chrome, other Chromium browsers (Edge, Brave) and Firefox 140 or later. When you open too many tabs, it shouts at you. It uses Manifest V3.
 
+## Install from a store
+
+| Browser | Store |
+| --- | --- |
+| Chrome, Edge, Brave | [Chrome Web Store](https://chromewebstore.google.com/detail/hfnlljoakfbmohdbpgcpghdopecinjbc) |
+| Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-GB/firefox/addon/tabocalypse/) |
+
+Edge can install extensions from the Chrome Web Store. If Edge asks, click "Allow extensions from other stores".
+
 ## Screenshots
 
 | Popup | Medium mode | Strict mode |
