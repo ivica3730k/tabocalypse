@@ -96,3 +96,7 @@ Tabocalypse collects no data and makes no network requests. Read the full [priva
 - Strict mode also closes tabs that other extensions or apps open.
 - If the browser or the operating system mutes audio, you do not hear the beep.
 - Firefox does not count tabs in private windows unless you allow the extension to run in private windows.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
