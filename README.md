@@ -33,7 +33,7 @@ After you change a file, click the reload icon on the extension card.
 2. Click Load Temporary Add-on.
 3. Select `manifest.json` in the unzipped folder.
 
-Firefox removes a temporary add-on when it restarts. For a permanent install, the add-on must be signed by Mozilla.
+When Firefox restarts, it removes the temporary add-on. For a permanent install, the add-on must be signed by Mozilla.
 
 ## Settings
 
