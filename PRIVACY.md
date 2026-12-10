@@ -20,10 +20,10 @@ If you turn on sync in your browser, the browser syncs your settings between you
 
 | Permission | Use |
 | --- | --- |
-| `tabs` | Counts the open tabs, and redirects or closes a new tab when you are over your limit. |
+| `tabs` | Counts the open tabs. If you are over your limit, it redirects or closes the new tab. |
 | `webNavigation` | Reads the address of a new tab before it loads, so that "Open anyway" can open it. |
 | `storage` | Saves your settings and the short-lived data in the table above. |
-| `notifications` | Shows a warning when you are over your limit. |
+| `notifications` | If you are over your limit, shows a warning. |
 | `offscreen` (Chrome, Edge, Brave) | Plays the warning sound. |
 
 Tabocalypse reads tab addresses only on your device. It does not record your browsing history.
