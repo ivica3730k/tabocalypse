@@ -158,6 +158,6 @@ jobs:
       - name: Submit to addons.mozilla.org
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          npx --yes web-ext@8 sign --source-dir firefox --channel listed \
+          npx --yes web-ext@8.10.0 sign --source-dir firefox --channel listed \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
             --approval-timeout 0
