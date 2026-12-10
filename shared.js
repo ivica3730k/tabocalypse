@@ -2,7 +2,7 @@
 // background.js loads it with importScripts() in Chrome, the manifest
 // background.scripts list loads it in Firefox, popup.html uses <script>.
 
-const DEFAULTS = { limit: 10, strictness: 'low', excludePinned: true };
+const DEFAULTS = { enabled: true, limit: 10, strictness: 'low', excludePinned: true };
 const STRICTNESS_LEVELS = ['low', 'medium', 'strict'];
 const MAX_LIMIT = 999;
 const IS_FIREFOX = chrome.runtime.getURL('').startsWith('moz-extension://');
@@ -10,6 +10,7 @@ const IS_FIREFOX = chrome.runtime.getURL('').startsWith('moz-extension://');
 function normalizeSettings(s) {
   const limit = parseInt(s.limit, 10);
   return {
+    enabled: s.enabled !== false,
     limit: Number.isFinite(limit) ? Math.min(MAX_LIMIT, Math.max(1, limit)) : DEFAULTS.limit,
     strictness: STRICTNESS_LEVELS.includes(s.strictness) ? s.strictness : DEFAULTS.strictness,
     excludePinned: s.excludePinned !== false,

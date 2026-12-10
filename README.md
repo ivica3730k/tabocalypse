@@ -1,6 +1,6 @@
 # Tabocalypse
 
-Tabocalypse is a browser extension for Chrome, other Chromium browsers (Edge, Brave) and Firefox 140 or later. When you open too many tabs, it shouts at you. One Manifest V3 build runs in all of them.
+Tabocalypse is a browser extension for Chrome, other Chromium browsers (Edge, Brave) and Firefox 140 or later. When you open too many tabs, it shouts at you. It uses Manifest V3.
 
 ## Screenshots
 
@@ -10,7 +10,12 @@ Tabocalypse is a browser extension for Chrome, other Chromium browsers (Edge, Br
 
 ## Download
 
-Download `tabocalypse-<version>.zip` from the [latest release](https://github.com/ivica3730k/tabocalypse/releases/latest) and unzip it. The same zip works in every supported browser. You can also clone this repository and use the folder directly.
+Download the zip for your browser from the [latest release](https://github.com/ivica3730k/tabocalypse/releases/latest) and unzip it:
+
+- Chrome, Edge, Brave: `tabocalypse-chrome-<version>.zip`
+- Firefox: `tabocalypse-firefox-<version>.zip`
+
+To build the zips yourself, run `scripts/build.sh`. The script needs `jq` and `zip`, and writes the zips to `dist/`. You can also load this repository folder directly. In Chromium browsers, the repository folder shows the warning `'background.scripts' requires manifest version of 2 or lower`. The warning is harmless, and the Chrome zip does not show it.
 
 ## Install in Chrome, Edge or Brave (Load unpacked)
 
@@ -39,6 +44,7 @@ Click the toolbar icon to open the popup. The popup shows the current tab count 
 | Tab limit | 10 | When the count is over the limit, a new tab triggers. |
 | Strictness | Low | Low: beep and notification. Medium: confirmation page. Strict: the tab closes after 5 seconds. |
 | Exclude pinned tabs | On | Pinned tabs do not count. |
+| Enable / Disable | Enabled | The buttons at the bottom of the popup turn Tabocalypse on and off. When it is off, the badge shows `OFF` and new tabs do not trigger. |
 
 ## How it works
 
@@ -63,10 +69,11 @@ For 30 seconds after the browser starts, new tabs do not trigger. This stops ses
 | `blocked.html`, `blocked.js` | Strict mode countdown page. |
 | `offscreen.html`, `offscreen.js` | Chromium browsers only: plays the sound from `sound.js`. |
 | `icons/` | Placeholder icons (16, 48, 128 px). |
+| `scripts/build.sh` | Builds one zip per browser into `dist/`. |
 
 ## Releases
 
-If you create a GitHub release with a tag like `1.2.0`, the `Release` workflow runs. The workflow sets the manifest version from the tag, builds `tabocalypse-1.2.0.zip`, and attaches the zip to the release. The same zip works in Chromium browsers and Firefox. If the tag does not look like `1.2.3`, the workflow fails.
+If you create a GitHub release with a tag like `1.2.0`, the `Release` workflow runs. The workflow sets the manifest version from the tag, runs `scripts/build.sh`, and attaches `tabocalypse-chrome-1.2.0.zip` and `tabocalypse-firefox-1.2.0.zip` to the release. If the tag does not look like `1.2.3`, the workflow fails.
 
 The repository has 4 empty secrets for a later Chrome Web Store step: `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN`. The workflow does not use them yet.
 
@@ -74,8 +81,7 @@ The repository has 4 empty secrets for a later Chrome Web Store step: `CWS_EXTEN
 
 - The new tab opens before the extension can react. In Medium mode, a request that starts before the extension reacts can still reach the site.
 - If a new tab does not start a navigation within about 1.5 seconds, "Open anyway" opens the new tab page.
-- If you disable and enable the extension during a session, the next new tab starts a 30 second grace period.
+- If you turn the extension off and on in the browser's extension page, the next new tab starts a 30 second grace period. Use the Enable and Disable buttons in the popup instead.
 - Strict mode also closes tabs that other extensions or apps open.
 - If the browser or the operating system mutes audio, you do not hear the beep.
-- Firefox reports `offscreen` as an unknown permission. Firefox ignores the permission and the extension still loads.
 - Firefox does not count tabs in private windows unless you allow the extension to run in private windows.

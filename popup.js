@@ -12,16 +12,19 @@ const els = {
   strictHint: document.getElementById('strictHint'),
   excludePinned: document.getElementById('excludePinned'),
   saved: document.getElementById('saved'),
+  enable: document.getElementById('enable'),
+  disable: document.getElementById('disable'),
 };
 
 let settings = { ...DEFAULTS };
 
 async function renderCount() {
   const n = await countTabs(settings.excludePinned);
-  const over = n > settings.limit;
+  const over = settings.enabled && n > settings.limit;
   els.count.textContent = `${n} / ${settings.limit}`;
   els.count.classList.toggle('over', over);
-  if (over) els.status.textContent = 'The Tabocalypse is upon you.';
+  if (!settings.enabled) els.status.textContent = 'Disabled. The tabs roam free.';
+  else if (over) els.status.textContent = 'The Tabocalypse is upon you.';
   else if (n === settings.limit) els.status.textContent = 'At the brink. One more and it begins.';
   else els.status.textContent = `${settings.limit - n} tab${settings.limit - n === 1 ? '' : 's'} until the end.`;
 }
@@ -31,6 +34,13 @@ function renderForm() {
   els.strictness.value = settings.strictness;
   els.excludePinned.checked = settings.excludePinned;
   els.strictHint.textContent = HINTS[settings.strictness];
+  renderPower();
+}
+
+function renderPower() {
+  els.enable.setAttribute('aria-pressed', String(settings.enabled));
+  els.disable.setAttribute('aria-pressed', String(!settings.enabled));
+  document.body.classList.toggle('off', !settings.enabled);
 }
 
 let savedTimer;
@@ -49,6 +59,8 @@ els.limit.addEventListener('change', () => {
   els.limit.value = limit;
   save({ limit });
 });
+els.enable.addEventListener('click', () => save({ enabled: true }).then(renderPower));
+els.disable.addEventListener('click', () => save({ enabled: false }).then(renderPower));
 els.strictness.addEventListener('change', () => save({ strictness: els.strictness.value }));
 els.excludePinned.addEventListener('change', () => save({ excludePinned: els.excludePinned.checked }));
 

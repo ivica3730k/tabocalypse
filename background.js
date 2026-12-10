@@ -57,8 +57,8 @@ async function updateBadge(ignoreTabId) {
   try {
     const s = await getSettings();
     const n = await countTabs(s.excludePinned, ignoreTabId);
-    await chrome.action.setBadgeText({ text: String(n) });
-    await chrome.action.setBadgeBackgroundColor({ color: n > s.limit ? '#d50000' : '#3a3a3a' });
+    await chrome.action.setBadgeText({ text: s.enabled ? String(n) : 'OFF' });
+    await chrome.action.setBadgeBackgroundColor({ color: s.enabled && n > s.limit ? '#d50000' : '#3a3a3a' });
     if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#ffffff' });
   } catch (e) {
     console.warn('Tabocalypse: badge update failed', e);
@@ -221,6 +221,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   if (await inGracePeriod()) return;
 
   const s = await getSettings();
+  if (!s.enabled) return;
   if (s.excludePinned && tab.pinned) return;
   const count = await countTabs(s.excludePinned);
   if (count <= s.limit) return;
