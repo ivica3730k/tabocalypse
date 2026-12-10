@@ -33,3 +33,94 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Uploads the Chrome zip to the Chrome Web Store and submits it for review.
+  # Drafts and prereleases never reach the store.
+  publish-chrome:
+    needs: package
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+    steps:
+      - name: Check the Chrome Web Store secrets
+        id: secrets
+        run: |
+          for name in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN PUBLISHER_ID EXTENSION_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::notice::CWS_$name is empty. Skipping the Chrome Web Store publish."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Download the Chrome zip from the release
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --pattern 'tabocalypse-chrome-*.zip' --repo "$GITHUB_REPOSITORY"
+
+      - name: Get an access token
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          RESPONSE=$(curl -s https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            --data-urlencode "grant_type=refresh_token")
+          TOKEN=$(jq -r '.access_token // empty' <<<"$RESPONSE")
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Refresh token rejected: $(jq -c '{error, error_description}' <<<"$RESPONSE")"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "ACCESS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
+      - name: Upload the zip
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          ITEM="publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
+          ZIP=$(ls tabocalypse-chrome-*.zip)
+          curl -s -o upload.json -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "Content-Type: application/zip" --data-binary "@$ZIP" \
+            "https://chromewebstore.googleapis.com/upload/v2/$ITEM:upload?uploadType=media"
+          jq . upload.json
+          STATE=$(jq -r '.uploadState // empty' upload.json)
+
+          # Large uploads finish asynchronously. Poll for up to 2 minutes.
+          for i in $(seq 1 24); do
+            case "$STATE" in
+              IN_PROGRESS|UPLOAD_IN_PROGRESS) ;;
+              *) break ;;
+            esac
+            sleep 5
+            STATE=$(curl -s -H "Authorization: Bearer $ACCESS_TOKEN" \
+              "https://chromewebstore.googleapis.com/v2/$ITEM:fetchStatus" | jq -r '.lastAsyncUploadState // empty')
+            echo "Upload state: $STATE"
+          done
+
+          if [ "$STATE" != "SUCCEEDED" ]; then
+            echo "::error::Upload did not succeed (state: ${STATE:-none}). See the response above."
+            exit 1
+          fi
+
+      - name: Submit for review and publish
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          ITEM="publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
+          STATUS=$(curl -s -o publish.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d '{"publishType": "DEFAULT_PUBLISH"}' \
+            "https://chromewebstore.googleapis.com/v2/$ITEM:publish")
+          jq . publish.json
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::Publish request returned HTTP $STATUS. See the response above."
+            exit 1
+          fi
+          echo "Submitted. State: $(jq -r '.state' publish.json)"
