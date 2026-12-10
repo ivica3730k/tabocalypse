@@ -1,0 +1,48 @@
+name: Chrome Web Store access check
+
+# Read-only: proves the Chrome Web Store credentials still work, so a
+# release does not fail later because the refresh token expired.
+on:
+  schedule:
+    - cron: '0 7 * * 6' # Saturdays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get an access token
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          RESPONSE=$(curl -s https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            --data-urlencode "grant_type=refresh_token")
+          TOKEN=$(jq -r '.access_token // empty' <<<"$RESPONSE")
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Refresh token rejected: $(jq -c '{error, error_description}' <<<"$RESPONSE")"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "ACCESS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
+      - name: Read the item status
+        env:
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          URL="https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:fetchStatus"
+          STATUS=$(curl -s -o response.json -w '%{http_code}' -H "Authorization: Bearer $ACCESS_TOKEN" "$URL")
+          jq . response.json
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::Chrome Web Store API returned HTTP $STATUS"
+            exit 1
+          fi
+          echo "Access OK"
