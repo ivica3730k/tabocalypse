@@ -1,7 +1,7 @@
-name: Chrome Web Store access check
+name: Store access check
 
-# Read-only: proves the Chrome Web Store credentials still work, so a
-# release does not fail later because the refresh token expired.
+# Read-only: proves the Chrome Web Store and Firefox Add-ons credentials
+# still work, so a release does not fail later because of expired keys.
 on:
   schedule:
     - cron: '0 7 * * 6' # Saturdays 07:00 UTC
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  chrome:
     runs-on: ubuntu-latest
     steps:
       - name: Get an access token
@@ -43,6 +43,34 @@ jobs:
           jq . response.json
           if [ "$STATUS" != "200" ]; then
             echo "::error::Chrome Web Store API returned HTTP $STATUS"
+            exit 1
+          fi
+          echo "Access OK"
+
+  firefox:
+    runs-on: ubuntu-latest
+    steps:
+      # AMO authenticates each request with a short-lived JWT signed with the API secret.
+      - name: Read the add-on with the AMO API
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          NOW=$(date +%s)
+          HEADER=$(printf '{"alg":"HS256","typ":"JWT"}' | b64url)
+          PAYLOAD=$(jq -cn --arg iss "$AMO_JWT_ISSUER" --arg jti "$(openssl rand -hex 16)" --argjson iat "$NOW" \
+            '{iss: $iss, jti: $jti, iat: $iat, exp: ($iat + 60)}' | b64url)
+          SIGNATURE=$(printf '%s.%s' "$HEADER" "$PAYLOAD" | openssl dgst -sha256 -hmac "$AMO_JWT_SECRET" -binary | b64url)
+          JWT="$HEADER.$PAYLOAD.$SIGNATURE"
+          echo "::add-mask::$JWT"
+
+          STATUS=$(curl -s -o response.json -w '%{http_code}' -H "Authorization: JWT $JWT" \
+            "https://addons.mozilla.org/api/v5/addons/addon/tabocalypse/")
+          jq '{slug, status, current_version: .current_version.version, last_updated}' response.json
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::AMO API returned HTTP $STATUS"
+            jq . response.json
             exit 1
           fi
           echo "Access OK"

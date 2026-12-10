@@ -75,14 +75,14 @@ For 30 seconds after the browser starts, new tabs do not trigger. This stops ses
 
 If you create a GitHub release with a tag like `1.2.0`, the `Release` workflow runs. The workflow sets the manifest version from the tag, runs `scripts/build.sh`, and attaches `tabocalypse-chrome-1.2.0.zip` and `tabocalypse-firefox-1.2.0.zip` to the release. If the tag does not look like `1.2.3`, the workflow fails.
 
-After the zips are attached, the `publish-chrome` job uploads the Chrome zip to the Chrome Web Store and submits it for review. The job skips draft and prerelease releases. If any Chrome Web Store secret is empty, the job skips the upload. The `Chrome Web Store access check` workflow checks the credentials every Saturday at 07:00 UTC, and you can also run it by hand.
+After the zips are attached, the `publish-chrome` job uploads the Chrome zip to the Chrome Web Store and submits it for review. The job skips draft and prerelease releases. If any Chrome Web Store secret is empty, the job skips the upload. The `Store access check` workflow checks the credentials every Saturday at 07:00 UTC, and you can also run it by hand.
 
-The Firefox secrets are empty, and no workflow uses them yet.
+The `publish-firefox` job does the same for Firefox Add-ons (AMO) with `web-ext sign`. It submits the version for review and does not wait for the result. The access check covers both stores.
 
 | Store | Secrets |
 | --- | --- |
 | Chrome Web Store | `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` |
-| Firefox Add-ons (AMO), not used yet | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` (from Tools > Manage API Keys on addons.mozilla.org) |
+| Firefox Add-ons (AMO) | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` (from Tools > Manage API Keys on addons.mozilla.org) |
 
 ## Privacy
 
