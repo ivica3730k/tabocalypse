@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Tabocalypse: Blocked</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #f3e9e4; text-align: center;
+      background: radial-gradient(ellipse at 50% 110%, #ff3b1f 0%, #5a0a05 30%, #0a0202 70%);
+      animation: quake .35s infinite;
+    }
+    @keyframes quake {
+      0%, 100% { background-position: 0 0; }
+      25% { background-position: 2px -1px; }
+      75% { background-position: -2px 1px; }
+    }
+    h1 {
+      margin: 0 0 8px; font-size: clamp(28px, 6vw, 56px); letter-spacing: 3px; text-transform: uppercase;
+      color: #ff3b1f; text-shadow: 0 0 24px rgba(255, 59, 31, .9);
+    }
+    .sub { margin: 0 0 28px; font-size: 20px; color: #ffcfbf; }
+    .countdown {
+      font-size: 120px; line-height: 1; font-weight: 900; color: #ffb000; font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 30px rgba(255, 176, 0, .9);
+    }
+    .meta { margin-top: 24px; font-size: 13px; color: #c9a59a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>The Tabocalypse is upon you</h1>
+    <p class="sub">No more tabs.</p>
+    <div class="countdown" id="countdown" aria-live="polite">5</div>
+    <p class="meta" id="meta"></p>
+  </main>
+  <script src="blocked.js"></script>
+</body>
+</html>

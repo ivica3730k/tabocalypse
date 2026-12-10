@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Tabocalypse</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; width: 300px; padding: 18px;
+      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #f3e9e4; background: radial-gradient(circle at 50% 0%, #3b0a0a 0%, #120606 70%);
+    }
+    h1 {
+      margin: 0 0 4px; font-size: 22px; letter-spacing: 3px; text-transform: uppercase;
+      color: #ff3b1f; text-shadow: 0 0 12px rgba(255, 59, 31, .7);
+    }
+    .tagline { margin: 0 0 16px; font-size: 12px; color: #c9a59a; font-style: italic; }
+    .meter {
+      padding: 12px; margin-bottom: 16px; border: 1px solid #5a1a12; border-radius: 8px;
+      background: rgba(0, 0, 0, .35); text-align: center;
+    }
+    .count { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .count.over { color: #ff3b1f; text-shadow: 0 0 14px rgba(255, 59, 31, .9); }
+    .status { font-size: 12px; color: #c9a59a; }
+    label { display: block; margin-bottom: 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #e0b8ab; }
+    input[type=number], select {
+      display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 8px;
+      font: inherit; font-size: 14px; color: #f3e9e4; background: #1d0b09;
+      border: 1px solid #6b2318; border-radius: 6px;
+    }
+    input[type=number]:focus, select:focus { outline: 2px solid #ff3b1f; outline-offset: 1px; }
+    .check { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; }
+    .check input { accent-color: #ff3b1f; }
+    .hint { margin: -6px 0 12px; font-size: 11px; color: #a88579; }
+    .saved { height: 14px; font-size: 11px; color: #7ccf8a; text-align: right; }
+  </style>
+</head>
+<body>
+  <h1>Tabocalypse</h1>
+  <p class="tagline">Know your limits. The end is near.</p>
+
+  <div class="meter">
+    <div class="count" id="count">– / –</div>
+    <div class="status" id="status">Counting the damned...</div>
+  </div>
+
+  <label>Tab limit
+    <input type="number" id="limit" min="1" max="999" step="1">
+  </label>
+
+  <label>Strictness
+    <select id="strictness">
+      <option value="low">Low: beep and notify</option>
+      <option value="medium">Medium: ask before opening</option>
+      <option value="strict">Strict: no more tabs</option>
+    </select>
+  </label>
+  <p class="hint" id="strictHint"></p>
+
+  <label class="check">
+    <input type="checkbox" id="excludePinned"> Exclude pinned tabs from the count
+  </label>
+
+  <div class="saved" id="saved"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
