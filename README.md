@@ -79,7 +79,7 @@ The repository has empty secrets for later store steps. The workflow does not us
 
 | Store | Secrets |
 | --- | --- |
-| Chrome Web Store | `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` |
+| Chrome Web Store | `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` |
 | Firefox Add-ons (AMO) | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` (from Tools > Manage API Keys on addons.mozilla.org) |
 
 ## Known limitations
