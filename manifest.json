@@ -3,7 +3,7 @@
   "name": "Tabocalypse",
   "version": "1.0.0",
   "description": "Shouts at you when you open too many tabs. The Tabocalypse is upon you.",
-  "permissions": ["tabs", "storage", "offscreen", "notifications"],
+  "permissions": ["tabs", "storage", "offscreen", "notifications", "webNavigation"],
   "background": {
     "service_worker": "background.js",
     "scripts": ["shared.js", "sound.js", "background.js"]

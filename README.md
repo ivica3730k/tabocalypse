@@ -41,7 +41,7 @@ Click the toolbar icon to open the popup. The popup shows the current tab count 
 The browser cannot block a tab before it opens. The background script (`background.js`) reacts in `tabs.onCreated` and counts the tabs in all windows. In Chrome, `background.js` runs as a service worker. In Firefox, it runs as an event page.
 
 - Low mode plays a beep and shows a notification. Chrome plays the beep through an offscreen document. Firefox plays it in the background page.
-- Medium mode sends the tab to `confirm.html`. "Open anyway" loads the original URL, then plays the beep and siren and shows a notification. "Close it" closes the tab.
+- Medium mode sends the tab to `confirm.html`. The extension gets the target URL from `webNavigation.onBeforeNavigate`, so in most cases the redirect happens before the page starts to load. "Open anyway" loads the original URL, then plays the beep and siren and shows a notification. "Close it" closes the tab.
 - Strict mode sends the tab to `blocked.html`, which closes the tab after a 5 second countdown.
 
 For 30 seconds after the browser starts, new tabs do not trigger. This stops session restore from setting off the extension. The grace period does not apply after you install or reload the extension.
@@ -50,7 +50,7 @@ For 30 seconds after the browser starts, new tabs do not trigger. This stops ses
 
 | File | Purpose |
 | --- | --- |
-| `manifest.json` | Extension manifest. Permissions: `tabs`, `storage`, `offscreen`, `notifications`. |
+| `manifest.json` | Extension manifest. Permissions: `tabs`, `storage`, `offscreen`, `notifications`, `webNavigation`. |
 | `background.js` | Background script: tab events, badge, grace period, strictness actions. |
 | `shared.js` | Settings defaults, settings validation, tab counting and browser detection. Used by `background.js` and the popup. |
 | `sound.js` | The beep and siren, made with WebAudio. |
@@ -68,11 +68,10 @@ The repository has 4 empty secrets for a later Chrome Web Store step: `CWS_EXTEN
 
 ## Known limitations
 
-- The new tab opens before the extension can react. In Medium mode, the original page can start to load before the tab goes to the confirmation page.
-- If the target URL does not arrive within about 1.5 seconds, Medium mode loses it. "Open anyway" then opens the new tab page.
+- The new tab opens before the extension can react. In Medium mode, a request that starts before the extension reacts can still reach the site.
+- If a new tab does not start a navigation within about 1.5 seconds, "Open anyway" opens the new tab page.
 - If you disable and enable the extension during a session, the next new tab starts a 30 second grace period.
 - Strict mode also closes tabs that other extensions or apps open.
 - If the browser or the operating system mutes audio, you do not hear the beep.
 - Firefox reports `offscreen` as an unknown permission. Firefox ignores the permission and the extension still loads.
-- Firefox has no `tab.pendingUrl`. In Medium mode, Firefox always waits for the target URL, so the page loads longer before the redirect.
 - Firefox does not count tabs in private windows unless you allow the extension to run in private windows.

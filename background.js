@@ -189,6 +189,11 @@ async function allowAndOpen(tabId, url) {
 
 // ---------- medium mode: pending tabs ----------
 
+// Latest top-frame URL per tab from webNavigation.onBeforeNavigate. It fires
+// before the request goes out, often before onCreated has stored the tab as
+// pending. Memory is enough: the worker stays awake during these events.
+const navUrls = new Map();
+
 async function resolvePending(tabId, url) {
   const entry = await mutateSession('pending', {}, (p) => {
     const e = p[tabId];
@@ -200,7 +205,7 @@ async function resolvePending(tabId, url) {
     // Last chance: the URL may have arrived before the pending entry was stored.
     try {
       const t = await chrome.tabs.get(tabId);
-      const u = t.pendingUrl || t.url;
+      const u = navUrls.get(tabId) || t.pendingUrl || t.url;
       if (isRealUrl(u)) url = u;
     } catch {
       return; // tab closed
@@ -223,13 +228,24 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   if (s.strictness === 'low') return shout(count, s.limit);
   if (s.strictness === 'strict') return blockTab(tab.id, count, s.limit);
 
-  const url = tab.pendingUrl || tab.url;
+  const url = tab.pendingUrl || navUrls.get(tab.id) || tab.url;
   if (isRealUrl(url)) return sendToConfirm(tab.id, url, count, s.limit);
 
   await mutateSession('pending', {}, (p) => {
     p[tab.id] = { createdAt: Date.now(), count, limit: s.limit };
   });
+  // The navigation can start while the entry above is being stored.
+  const early = navUrls.get(tab.id);
+  if (isRealUrl(early)) return resolvePending(tab.id, early);
   setTimeout(() => resolvePending(tab.id, ''), PENDING_TIMEOUT_MS);
+});
+
+chrome.webNavigation.onBeforeNavigate.addListener(async ({ tabId, frameId, url }) => {
+  if (frameId !== 0 || !isRealUrl(url)) return;
+  navUrls.set(tabId, url);
+  const { pending = {} } = await chrome.storage.session.get('pending');
+  // Redirecting now cancels the request before the page starts to load.
+  if (pending[tabId]) resolvePending(tabId, url);
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
@@ -253,6 +269,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   updateBadge(tabId);
+  navUrls.delete(tabId);
   await mutateSession('pending', {}, (p) => {
     delete p[tabId];
   });
