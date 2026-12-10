@@ -75,7 +75,12 @@ For 30 seconds after the browser starts, new tabs do not trigger. This stops ses
 
 If you create a GitHub release with a tag like `1.2.0`, the `Release` workflow runs. The workflow sets the manifest version from the tag, runs `scripts/build.sh`, and attaches `tabocalypse-chrome-1.2.0.zip` and `tabocalypse-firefox-1.2.0.zip` to the release. If the tag does not look like `1.2.3`, the workflow fails.
 
-The repository has 4 empty secrets for a later Chrome Web Store step: `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN`. The workflow does not use them yet.
+The repository has empty secrets for later store steps. The workflow does not use them yet.
+
+| Store | Secrets |
+| --- | --- |
+| Chrome Web Store | `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` |
+| Firefox Add-ons (AMO) | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` (from Tools > Manage API Keys on addons.mozilla.org) |
 
 ## Known limitations
 
