@@ -127,37 +127,37 @@ jobs:
 
   # Uploads the Firefox zip to addons.mozilla.org (listed channel) for review.
   # Drafts and prereleases never reach the store.
-  publish-firefox:
-    needs: package
-    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
-    runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.release.tag_name }}
-      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-    steps:
-      - name: Check the AMO secrets
-        id: secrets
-        run: |
-          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
-            echo "::notice::AMO_JWT_ISSUER or AMO_JWT_SECRET is empty. Skipping the Firefox Add-ons publish."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+  # publish-firefox:
+  #   needs: package
+  #   if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+  #   runs-on: ubuntu-latest
+  #   env:
+  #     TAG: ${{ github.event.release.tag_name }}
+  #     AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+  #     AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+  #   steps:
+  #     - name: Check the AMO secrets
+  #       id: secrets
+  #       run: |
+  #         if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+  #           echo "::notice::AMO_JWT_ISSUER or AMO_JWT_SECRET is empty. Skipping the Firefox Add-ons publish."
+  #           echo "ready=false" >> "$GITHUB_OUTPUT"
+  #         else
+  #           echo "ready=true" >> "$GITHUB_OUTPUT"
+  #         fi
 
-      - name: Download and unpack the Firefox zip
-        if: steps.secrets.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download "$TAG" --pattern 'tabocalypse-firefox-*.zip' --repo "$GITHUB_REPOSITORY"
-          mkdir firefox && unzip -q tabocalypse-firefox-*.zip -d firefox
+  #     - name: Download and unpack the Firefox zip
+  #       if: steps.secrets.outputs.ready == 'true'
+  #       env:
+  #         GH_TOKEN: ${{ github.token }}
+  #       run: |
+  #         gh release download "$TAG" --pattern 'tabocalypse-firefox-*.zip' --repo "$GITHUB_REPOSITORY"
+  #         mkdir firefox && unzip -q tabocalypse-firefox-*.zip -d firefox
 
-      # --approval-timeout 0: submit for review and do not wait for the result.
-      - name: Submit to addons.mozilla.org
-        if: steps.secrets.outputs.ready == 'true'
-        run: |
-          npx --yes web-ext@8.10.0 sign --source-dir firefox --channel listed \
-            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
-            --approval-timeout 0
+  #     # --approval-timeout 0: submit for review and do not wait for the result.
+  #     - name: Submit to addons.mozilla.org
+  #       if: steps.secrets.outputs.ready == 'true'
+  #       run: |
+  #         npx --yes web-ext@8.10.0 sign --source-dir firefox --channel listed \
+  #           --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
+  #           --approval-timeout 0
