@@ -162,11 +162,16 @@ async function sendToConfirm(tabId, url, count, limit) {
   await chrome.tabs.update(tabId, { url: chrome.runtime.getURL(`confirm.html?${q}`) }).catch(() => {});
 }
 
-async function blockTab(tabId, count, limit) {
-  const q = new URLSearchParams({ count, limit });
-  await chrome.tabs.update(tabId, { url: chrome.runtime.getURL(`blocked.html?${q}`) }).catch(() => {});
-  // blocked.js closes the tab after its countdown. This is a backup.
-  setTimeout(() => chrome.tabs.remove(tabId).catch(() => {}), STRICT_FALLBACK_MS);
+async function blockTab(tabId, url, count, limit) {
+  const q = new URLSearchParams({ url: url || '', count, limit });
+  const blockedUrl = chrome.runtime.getURL('blocked.html');
+  await chrome.tabs.update(tabId, { url: `${blockedUrl}?${q}` }).catch(() => {});
+  // blocked.js closes the tab after its countdown. This is a backup. Skip it
+  // if the tab left blocked.html, for example because Tabocalypse was disabled.
+  setTimeout(async () => {
+    const t = await chrome.tabs.get(tabId).catch(() => null);
+    if (t?.url?.startsWith(blockedUrl)) chrome.tabs.remove(tabId).catch(() => {});
+  }, STRICT_FALLBACK_MS);
 }
 
 async function allowAndOpen(tabId, url) {
@@ -181,10 +186,24 @@ async function allowAndOpen(tabId, url) {
       await chrome.tabs.update(tabId, { url: NEWTAB_FALLBACK_URL }).catch(() => {});
     }
   }
-  // The user chose to go over the limit. Let it through, but still shout.
+  // The user chose to go over the limit. Let it through, but still shout,
+  // unless the settings changed while the confirm page was open.
   const s = await getSettings();
+  if (!s.enabled) return;
   const count = await countTabs(s.excludePinned);
   if (count > s.limit) shout(count, s.limit);
+}
+
+// Turning Tabocalypse off releases every tab on confirm.html or blocked.html,
+// as if the user clicked "Open anyway".
+async function releaseWaitingTabs() {
+  const pages = ['confirm.html', 'blocked.html'].map((p) => chrome.runtime.getURL(p));
+  const tabs = await chrome.tabs.query({});
+  for (const t of tabs) {
+    if (!pages.some((p) => t.url?.startsWith(p))) continue;
+    const url = new URL(t.url).searchParams.get('url') || '';
+    allowAndOpen(t.id, url);
+  }
 }
 
 // ---------- medium mode: pending tabs ----------
@@ -227,9 +246,9 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   if (count <= s.limit) return;
 
   if (s.strictness === 'low') return shout(count, s.limit);
-  if (s.strictness === 'strict') return blockTab(tab.id, count, s.limit);
-
   const url = tab.pendingUrl || navUrls.get(tab.id) || tab.url;
+  if (s.strictness === 'strict') return blockTab(tab.id, isRealUrl(url) ? url : '', count, s.limit);
+
   if (isRealUrl(url)) return sendToConfirm(tab.id, url, count, s.limit);
 
   await mutateSession('pending', {}, (p) => {
@@ -282,11 +301,22 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 
 chrome.tabs.onReplaced.addListener(() => updateBadge());
 
-chrome.storage.onChanged.addListener((_changes, area) => {
-  if (area === 'sync') updateBadge();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'sync') return;
+  updateBadge();
+  if (changes.enabled?.newValue === false) releaseWaitingTabs();
 });
 
 // ---------- messages from confirm.html / blocked.html ----------
+
+// The blocked.html countdown can end right as Tabocalypse is disabled.
+async function closeOrRelease(tabId, pageUrl) {
+  const s = await getSettings();
+  if (!s.enabled && pageUrl.startsWith(chrome.runtime.getURL('blocked.html'))) {
+    return allowAndOpen(tabId, new URL(pageUrl).searchParams.get('url') || '');
+  }
+  chrome.tabs.remove(tabId).catch(() => {});
+}
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.target === 'offscreen') return;
@@ -294,7 +324,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (sender.id !== chrome.runtime.id || !tabId || !sender.url?.startsWith(EXT_ORIGIN)) return;
 
   if (msg.type === 'openAnyway') allowAndOpen(tabId, msg.url);
-  else if (msg.type === 'closeTab') chrome.tabs.remove(tabId).catch(() => {});
+  else if (msg.type === 'closeTab') closeOrRelease(tabId, sender.url);
 });
 
 updateBadge();
